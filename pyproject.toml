@@ -1,0 +1,33 @@
+[project]
+authors = [{name = "Chris Waigl", email = "chris.waigl@gmail.com"}]
+dependencies = [
+    "fiweps @ git+ssh://git@github.com/AlaskaFireWeather/fiweps.git@main"
+]
+name = "regridding_and_masking"
+requires-python = ">= 3.11"
+version = "0.1.0"
+
+[build-system]
+build-backend = "hatchling.build"
+requires = ["hatchling"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "osx-64"]
+
+[tool.pixi.pypi-dependencies]
+regridding_and_masking = { path = ".", editable = true }
+
+[tool.pixi.tasks]
+
+[tool.pixi.dependencies]
+geopandas = ">=1.1.3,<2"
+seaborn = ">=0.13.2,<0.14"
+matplotlib = ">=3.10.8,<4"
+jupyter = ">=1.1.1,<2"
+xarray = ">=2026.4.0,<2027"
+regionmask = ">=0.13.0,<0.14"
+netcdf4 = ">=1.7.4,<2"

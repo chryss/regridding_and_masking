@@ -4,18 +4,31 @@ import xarray as xr
 import numpy as np
 
 
+def _resolve_coord_name(ds, requested_name, fallback_names):
+    """Resolve a coordinate name in ``ds`` with graceful fallback."""
+    if requested_name in ds.coords:
+        return requested_name
+    for name in fallback_names:
+        if name in ds.coords:
+            return name
+    return None
+
+
 def add_cf_attributes_to_latlon(ds, lat_name="XLAT", lon_name="XLONG"):
-    """Add CF attributes to a dataset for lat/lon coordinates."""
-    if "XLAT" in ds.coords:
-        ds["XLAT"].attrs.update(
+    """Add CF attributes to dataset latitude/longitude coordinates."""
+    lat_coord = _resolve_coord_name(ds, lat_name, ["lat", "latitude", "y", "YLAT", "XLAT"])
+    lon_coord = _resolve_coord_name(ds, lon_name, ["lon", "longitude", "x", "XLONG", "XLON"])
+
+    if lat_coord is not None:
+        ds[lat_coord].attrs.update(
             {
                 "standard_name": "latitude",
                 "units": "degrees_north",
                 "axis": "Y",
             }
         )
-    if "XLONG" in ds.coords:
-        ds["XLONG"].attrs.update(
+    if lon_coord is not None:
+        ds[lon_coord].attrs.update(
             {
                 "standard_name": "longitude",
                 "units": "degrees_east",
@@ -54,20 +67,20 @@ def create_cf_compliant_dataset(
     flag_meanings=None,
 ):
     """Create a CF-compliant dataset from a DataArray with lat/lon coordinates."""
+    fill_value_i16 = np.int16(fill_value)
+    da = da.fillna(fill_value_i16).astype("int16")
+    flag_values = np.unique(da.values[da.values != fill_value_i16]).astype("int16")
+
     if not flag_meanings:
-        flag_meanings = " ".join(
-            [f"region_{i}" for i in np.unique(da.values[da.values >= 0])]
-        )  # Replace with real names in same order as flag_values
-    da = da.astype("int16").fillna(fill_value)
+        flag_meanings = " ".join([f"region_{i}" for i in flag_values])
+
     ds = da.to_dataset(name=name)
     ds = add_crs_variable_to_latlon(ds, crs_name=crs_name)
     ds[name].attrs.update(
         {
             "long_name": long_name,
             "grid_mapping": crs_name,
-            "flag_values": np.unique(da.values[da.values >= 0]).astype(
-                "int16"
-            ),  # exclude fill
+            "flag_values": flag_values,
             "flag_meanings": flag_meanings,
         }
     )
